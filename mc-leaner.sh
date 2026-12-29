@@ -118,6 +118,7 @@ ensure_brew_bins() {
 
   brew_bins_file="$(tmpfile)"
   : > "${brew_bins_file}"
+  INVENTORY_TMPFILES+=("${brew_bins_file}")
 
   if is_cmd brew; then
     local bp
@@ -822,11 +823,7 @@ _run_logs_phase() {
   # Usage: _run_logs_phase <apply_bool>
   local apply_bool="${1:-false}"
 
-  if [[ "${apply_bool}" != "true" ]]; then
-    run_logs_module "false" "$BACKUP_DIR" "$EXPLAIN" "${THRESHOLD_LOGS_MB:-50}"
-  else
-    run_logs_module "true" "$BACKUP_DIR" "$EXPLAIN" "${THRESHOLD_LOGS_MB:-50}"
-  fi
+  run_logs_module "${apply_bool}" "$BACKUP_DIR" "$EXPLAIN" "${THRESHOLD_LOGS_MB:-50}"
 
   if [[ "${LOGS_FLAGGED_COUNT:-0}" -gt 0 && -n "${LOGS_FLAGGED_IDS_LIST:-}" ]]; then
     summary_add_list "logs" "${LOGS_FLAGGED_IDS_LIST}" 50
@@ -837,11 +834,7 @@ _run_permissions_phase() {
   # Usage: _run_permissions_phase <apply_bool>
   local apply_bool="${1:-false}"
 
-  if [[ "${apply_bool}" != "true" ]]; then
-    run_permissions_module "false" "$BACKUP_DIR" "$EXPLAIN"
-  else
-    run_permissions_module "true" "$BACKUP_DIR" "$EXPLAIN"
-  fi
+  run_permissions_module "${apply_bool}" "$BACKUP_DIR" "$EXPLAIN"
 }
 
 _run_startup_phase() {
@@ -877,11 +870,7 @@ _run_leftovers_phase() {
 
   ensure_installed_bundle_ids
 
-  if [[ "${apply_bool}" != "true" ]]; then
-    run_leftovers_module "false" "$BACKUP_DIR" "$EXPLAIN" "$installed_bundle_ids_file" "${inventory_index_file:-}" "${THRESHOLD_LEFTOVERS_MB:-50}"
-  else
-    run_leftovers_module "true" "$BACKUP_DIR" "$EXPLAIN" "$installed_bundle_ids_file" "${inventory_index_file:-}" "${THRESHOLD_LEFTOVERS_MB:-50}"
-  fi
+  run_leftovers_module "${apply_bool}" "$BACKUP_DIR" "$EXPLAIN" "$installed_bundle_ids_file" "${inventory_index_file:-}" "${THRESHOLD_LEFTOVERS_MB:-50}"
 
   if [[ "${LEFTOVERS_FLAGGED_COUNT:-0}" -gt 0 && -n "${LEFTOVERS_FLAGGED_IDS_LIST:-}" ]]; then
     summary_add_list "leftovers" "${LEFTOVERS_FLAGGED_IDS_LIST}" 50
@@ -1024,5 +1013,8 @@ if [[ "${JSON_OUTPUT}" == "true" ]]; then
   exec 3>&-
   tmpfile_cleanup "${JSON_RECORDS_FILE}"
 fi
+
+# Remove inventory temp files created during this run.
+tmpfile_cleanup "${INVENTORY_TMPFILES[@]:-}"
 
 # End of run

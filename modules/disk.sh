@@ -485,7 +485,7 @@ run_disk_module() {
   # Export flagged identifiers list for run summary consumption.
   DISK_FLAGGED_IDS_LIST="$(printf '%s\n' "${_disk_flagged_ids[@]:-}")"
 
-  DISK_FLAGGED_RECORDS_LIST="$(printf '%s' "${DISK_FLAGGED_RECORDS_TSV}" | sed '$s/\n$//')"
+  DISK_FLAGGED_RECORDS_LIST="${DISK_FLAGGED_RECORDS_TSV%$'\n'}"
 
   _disk_t1="$(_disk_now_epoch_s)"
   _disk_t0="$(_disk_uint_or_zero "${_disk_t0:-0}")"

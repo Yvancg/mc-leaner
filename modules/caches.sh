@@ -604,13 +604,13 @@ run_caches_module() {
   log "Caches: scanned ${scanned_dirs} directories; listed ${over_threshold} >= ${min_mb}MB."
   log "Caches: flagged ${flagged_count} item(s) >= ${min_mb}MB."
   log "Caches: flagged items:"
-  for item in "${flagged_items[@]}"; do
+  for item in "${flagged_items[@]:-}"; do
     log "  - ${item}"
   done
 
   if [[ "${#move_failures[@]}" -gt 0 ]]; then
     log "Caches: move failures:"
-    for f in "${move_failures[@]}"; do
+    for f in "${move_failures[@]:-}"; do
       log "  - ${f}"
     done
   fi
@@ -634,7 +634,7 @@ run_caches_module() {
   CACHES_THRESHOLD_MB="${min_mb}"
 
   # Export flagged identifiers list (paths) for run summary consumption.
-  CACHES_FLAGGED_IDS_LIST="$({ printf '%s\n' "${flagged_ids[@]}"; } 2>/dev/null || true)"
+  CACHES_FLAGGED_IDS_LIST="$({ printf '%s\n' "${flagged_ids[@]:-}"; } 2>/dev/null || true)"
 
   summary_add "caches" "flagged=${flagged_count} total_mb=${overall_total_mb} moved=${moved_count} failures=${#move_failures[@]} scanned=${scanned_dirs} threshold_mb=${min_mb}"
 }

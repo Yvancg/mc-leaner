@@ -192,6 +192,7 @@ _inventory_build_brew_bins() {
   fi
 
   INVENTORY_BREW_BINS_FILE="$out"
+  INVENTORY_TMPFILES+=("$out")
   INVENTORY_BREW_BINS_READY="true"
 
   _inventory_debug "brew bins: ready=true entries=${final_rows} file=$(_inventory_redact_tmp_path "${INVENTORY_BREW_BINS_FILE}")"

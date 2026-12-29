@@ -21,6 +21,9 @@ INVENTORY_BREW_CASKS=""
 INVENTORY_BREW_BINS_FILE=""
 INVENTORY_BREW_BINS_READY="false"
 
+# Temp files created by inventory (cleaned up by the entrypoint at end of run).
+INVENTORY_TMPFILES=()
+
 # Optional in-memory cache for inventory lookups (only if bash supports associative arrays).
 INVENTORY_CACHE_READY="false"
 # Keys are inventory index keys; values are the full hit line: name\tsource\tapp_path

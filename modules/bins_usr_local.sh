@@ -330,10 +330,6 @@ run_bins_module() {
 
   # Export flagged identifiers list for run summary consumption.
   BINS_FLAGGED_IDS_LIST="$({ printf '%s\n' "${flagged_items[@]:-}"; } 2>/dev/null || true)"
-  # Trim any trailing newline for summary list consumption.
-  if [[ -n "${BINS_FLAGGED_IDS_LIST:-}" ]]; then
-    BINS_FLAGGED_IDS_LIST="$(printf '%s' "${BINS_FLAGGED_IDS_LIST}" | sed '$s/\n$//')"
-  fi
   BINS_FLAGGED_COUNT="${flagged_count}"
   BINS_DUR_S="${BINS_DUR_S:-0}"
 

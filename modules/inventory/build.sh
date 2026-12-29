@@ -40,6 +40,7 @@ inventory_build() {
 
   : > "$INVENTORY_FILE"
   : > "$INVENTORY_INDEX_FILE"
+  INVENTORY_TMPFILES+=("$INVENTORY_FILE" "$INVENTORY_INDEX_FILE")
 
   _inventory_enable_cache_if_supported
 

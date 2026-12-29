@@ -300,7 +300,7 @@ Focus: **filesystem and cleanup safety hardening**
 
 ---
 
-## v2.5.2 (released)
+## v2.5.3 (released)
 
 Focus: **module structure and correctness fixes**
 

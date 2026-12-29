@@ -62,11 +62,11 @@ If you want to understand what is running on your systemâ€”and clean it safelyâ€
 
 ## What mc-leaner does (current)
 
-As of v2.5.2, all modules follow a strict inspection-first contract, share a unified inventory core, and produce explicit, reviewable run summaries.
+As of v2.5.3, all modules follow a strict inspection-first contract, share a unified inventory core, and produce explicit, reviewable run summaries.
 
 ### Release highlights
 
-#### v2.5.2 (released)
+#### v2.5.3 (released)
 
 **Module structure and correctness fixes**
 

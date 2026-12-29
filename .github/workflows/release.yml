@@ -46,5 +46,9 @@ jobs:
           TAG: ${{ github.ref_name }}
         run: |
           set -euo pipefail
-          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --generate-notes
-          gh release upload "$TAG"             "dist/mc-leaner-${TAG}.tar.gz"             "dist/mc-leaner-${TAG}.tar.gz.sha256"             --clobber
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --draft --generate-notes
+          gh release upload "$TAG" \
+            "dist/mc-leaner-${TAG}.tar.gz" \
+            "dist/mc-leaner-${TAG}.tar.gz.sha256" \
+            --clobber
+          gh release edit "$TAG" --draft=false

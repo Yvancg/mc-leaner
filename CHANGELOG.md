@@ -10,7 +10,7 @@ This project follows a pragmatic versioning scheme:
 
 ---
 
-## v2.5.2 — Module structure and correctness fixes
+## v2.5.3 — Module structure and correctness fixes
 
 **Release date:** 2026-12-29
 

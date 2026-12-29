@@ -62,9 +62,19 @@ If you want to understand what is running on your systemâ€”and clean it safelyâ€
 
 ## What mc-leaner does (current)
 
-As of v2.5.1, all modules follow a strict inspection-first contract, share a unified inventory core, and produce explicit, reviewable run summaries.
+As of v2.5.2, all modules follow a strict inspection-first contract, share a unified inventory core, and produce explicit, reviewable run summaries.
 
 ### Release highlights
+
+#### v2.5.2 (released)
+
+**Module structure and correctness fixes**
+
+- Release packaging workflow with source archive and SHA-256 checksum
+- Inventory, startup, leftovers, and brew modules split into focused submodules
+- Config values keep `#`; control characters in JSON output are escaped
+- Temp files from inventory and disk modules are removed at exit
+- Bash 3.2 empty-array guards for `set -u`
 
 #### v2.5.1 (released)
 

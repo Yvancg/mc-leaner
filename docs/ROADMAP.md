@@ -300,6 +300,18 @@ Focus: **filesystem and cleanup safety hardening**
 
 ---
 
+## v2.5.2 (released)
+
+Focus: **module structure and correctness fixes**
+
+- Release packaging workflow with source archive and checksum
+- Inventory, startup, leftovers, and brew modules split into submodules
+- Config values keep `#`
+- Full control-character escaping in JSON output
+- Temp file cleanup for inventory and disk modules
+
+---
+
 ## v3.0 (long term)
 
 Focus: **self-contained inspection application**

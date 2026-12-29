@@ -10,6 +10,27 @@ This project follows a pragmatic versioning scheme:
 
 ---
 
+## v2.5.2 — Module structure and correctness fixes
+
+**Release date:** 2026-12-29
+
+### Added
+
+- Release packaging workflow that builds a source archive with a SHA-256 checksum on tag push
+
+### Changed
+
+- Split inventory, startup, leftovers, and brew modules into focused submodules (behavior unchanged)
+- Config files keep `#` inside values; a line is a comment only when its first non-space character is `#`
+
+### Fixed
+
+- JSON output escapes all control characters and double quotes correctly
+- Disk module removes its temp file at exit
+- Inventory temp files are removed at exit
+- Empty-array guards work under `set -u` on Bash 3.2
+- Removed no-op `sed` lines in disk and `/usr/local` bin checks
+
 ## v2.5.1 — Filesystem and cleanup safety hardening
 
 **Release date:** 2026-09-20

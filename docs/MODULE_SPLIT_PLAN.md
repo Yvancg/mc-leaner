@@ -72,7 +72,7 @@ source "$ROOT_DIR/modules/inventory/run.sh"
 
 Directory: `modules/startup/`
 
-- `state.sh` - (none currently; placeholder for future globals).
+- (no `state.sh`; startup has no top-level globals).
 - `helpers.sh` - _startup_explain, _startup_is_system_domain_plist,
   _startup_is_apple_owner, _startup_label_prefix_owner,
   _startup_plist_extract_raw, _startup_plist_extract_xml,

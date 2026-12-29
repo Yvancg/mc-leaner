@@ -78,7 +78,6 @@ fi
 # ----------------------------
 # Load startup submodules (original order)
 # ----------------------------
-source "$ROOT_DIR/modules/startup/state.sh"
 source "$ROOT_DIR/modules/startup/helpers.sh"
 source "$ROOT_DIR/modules/startup/scan.sh"
 source "$ROOT_DIR/modules/startup/run.sh"

@@ -11,24 +11,12 @@ _startup_scan_launchd_dir() {
 
   # Compute scope once per directory
   case "${dir}" in
-    /Library/*|/System/Library/*)
-      scope="system"
-      ;;
-    "${HOME}"/*)
-      scope="user"
-      ;;
-    *)
-      scope="user"
-      ;;
+    /Library/*|/System/Library/*) scope="system" ;;
+    *) scope="user" ;;
   esac
 
   while IFS= read -r -d '' plist; do
-    local is_system_domain="false"
     if _startup_is_system_domain_plist "${plist}"; then
-      is_system_domain="true"
-    fi
-
-    if [[ "${is_system_domain}" == "true" ]]; then
       # Shallow system-domain path:
       # - avoid expensive plist parsing and exec resolution
       # - never flag
@@ -147,17 +135,10 @@ APPLESCRIPT
     conf="${owner_meta##*|}"
 
     # Conservative fallback for LoginItems: exact label mapping (explicit only).
-    if [[ "${owner}" == "Unknown" ]]; then
-      case "${label}" in
-        Dropbox)
-          owner="Dropbox"
-          how="label-exact-map"
-          conf="medium"
-          ;;
-        *)
-          :
-          ;;
-      esac
+    if [[ "${owner}" == "Unknown" && "${label}" == "Dropbox" ]]; then
+      owner="Dropbox"
+      how="label-exact-map"
+      conf="medium"
     fi
 
     local impact=""

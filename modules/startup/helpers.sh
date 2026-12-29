@@ -5,13 +5,7 @@
 _startup_explain() {
   local explain="$1"; shift || true
   [[ "${explain}" == "true" ]] || return 0
-
-  # Runner is expected to provide explain_log; fall back to log when needed.
-  if command -v explain_log >/dev/null 2>&1; then
-    explain_log "$@"
-  else
-    log "EXPLAIN: $*"
-  fi
+  explain_log "$@"
 }
 
 # ----------------------------
@@ -31,9 +25,7 @@ _startup_is_apple_owner() {
   # Apple-owned identifiers (best-effort).
   # Keep this strict to avoid mis-attributing third-party items that merely contain "apple".
   local label="$1"
-  [[ "${label}" == com.apple.* ]] && return 0
-  [[ "${label}" == group.com.apple.* ]] && return 0
-  return 1
+  [[ "${label}" == com.apple.* || "${label}" == group.com.apple.* ]]
 }
 
 # Conservative static owner attribution for known label prefixes (no fuzzy matching)
@@ -44,32 +36,13 @@ _startup_label_prefix_owner() {
   local label="$1"
 
   case "$label" in
-    com.dropbox.*)
-      echo "Dropbox|label-prefix-map|medium"
-      return 0
-      ;;
-    us.zoom.*)
-      echo "Zoom|label-prefix-map|medium"
-      return 0
-      ;;
-    com.malwarebytes.*)
-      echo "Malwarebytes|label-prefix-map|medium"
-      return 0
-      ;;
-    com.bitdefender.*)
-      echo "Bitdefender|label-prefix-map|medium"
-      return 0
-      ;;
-    com.google.keystone.*|com.google.GoogleUpdater.*)
-      echo "Google Keystone|label-prefix-map|medium"
-      return 0
-      ;;
-    *)
-      :
-      ;;
+    com.dropbox.*) echo "Dropbox|label-prefix-map|medium" ;;
+    us.zoom.*) echo "Zoom|label-prefix-map|medium" ;;
+    com.malwarebytes.*) echo "Malwarebytes|label-prefix-map|medium" ;;
+    com.bitdefender.*) echo "Bitdefender|label-prefix-map|medium" ;;
+    com.google.keystone.*|com.google.GoogleUpdater.*) echo "Google Keystone|label-prefix-map|medium" ;;
+    *) echo "" ;;
   esac
-
-  echo ""
 }
 
 _startup_plist_extract_raw() {
@@ -135,37 +108,17 @@ _startup_plist_exec() {
   # Best-effort: Program or first ProgramArguments element.
   # Performance: keep raw plutil extracts on the fast path; only convert to full XML once if needed.
   local plist="$1"
-  local program="" argv0="" xml=""
+  local key="" val="" argv0="" xml=""
 
-  program="$(_startup_plist_extract_raw "${plist}" Program | sed 's/^\s*//;s/\s*$//')"
-  if [[ -n "${program}" ]]; then
-    { printf '%s\n' "${program}"; } 2>/dev/null || true
-    return 0
-  fi
-
-  # Use ProgramArguments[0] when present.
-  argv0="$(_startup_plist_extract_raw "${plist}" ProgramArguments.0 | sed 's/^\s*//;s/\s*$//')"
-  if [[ -n "${argv0}" ]]; then
-    { printf '%s\n' "${argv0}"; } 2>/dev/null || true
-    return 0
-  fi
-
-  # Fallback: some plists use BundleProgram.
-  program="$(_startup_plist_extract_raw "${plist}" BundleProgram | sed 's/^\s*//;s/\s*$//')"
-  if [[ -n "${program}" ]]; then
-    { printf '%s\n' "${program}"; } 2>/dev/null || true
-    return 0
-  fi
-
-  # Fallback: XPC services sometimes declare a ServiceExecutable.
-  program="$(_startup_plist_extract_raw "${plist}" XPCService.ServiceExecutable | sed 's/^\s*//;s/\s*$//')"
-  if [[ -n "${program}" ]]; then
-    { printf '%s\n' "${program}"; } 2>/dev/null || true
-    return 0
-  fi
+  for key in Program ProgramArguments.0 BundleProgram XPCService.ServiceExecutable; do
+    val="$(_startup_plist_extract_raw "${plist}" "${key}" | sed 's/^\s*//;s/\s*$//')"
+    if [[ -n "${val}" ]]; then
+      { printf '%s\n' "${val}"; } 2>/dev/null || true
+      return 0
+    fi
+  done
 
   # Next fallback: targeted XML extraction for ProgramArguments (avoid full-plist conversion when possible).
-  # Behavior: best-effort only; preserves existing precedence and outputs.
   local pa_xml=""
   pa_xml="$(_startup_plist_extract_xml "${plist}" ProgramArguments)"
   if [[ -n "${pa_xml}" ]]; then
@@ -180,12 +133,12 @@ _startup_plist_exec() {
   # Final fallback: convert the plist to XML once and do best-effort parsing.
   xml="$(_startup_plist_to_xml "${plist}")"
   if [[ -n "${xml}" ]]; then
-    program="$({ printf '%s' "${xml}"; } 2>/dev/null \
+    val="$({ printf '%s' "${xml}"; } 2>/dev/null \
       | sed -n 's/.*<key>Program<\/key>[[:space:]]*<string>\([^<]*\)<\/string>.*/\1/p; q' 2>/dev/null \
       || true)"
-    program="$(printf '%s' "${program}" | sed 's/^\s*//;s/\s*$//')"
-    if [[ -n "${program}" ]]; then
-      { printf '%s\n' "${program}"; } 2>/dev/null || true
+    val="$(printf '%s' "${val}" | sed 's/^\s*//;s/\s*$//')"
+    if [[ -n "${val}" ]]; then
+      { printf '%s\n' "${val}"; } 2>/dev/null || true
       return 0
     fi
 
@@ -200,12 +153,12 @@ _startup_plist_exec() {
       return 0
     fi
 
-    program="$({ printf '%s' "${xml}"; } 2>/dev/null \
+    val="$({ printf '%s' "${xml}"; } 2>/dev/null \
       | sed -n 's/.*<key>ServiceExecutable<\/key>[[:space:]]*<string>\([^<]*\)<\/string>.*/\1/p; q' 2>/dev/null \
       || true)"
-    program="$(printf '%s' "${program}" | sed 's/^\s*//;s/\s*$//')"
-    if [[ -n "${program}" ]]; then
-      { printf '%s\n' "${program}"; } 2>/dev/null || true
+    val="$(printf '%s' "${val}" | sed 's/^\s*//;s/\s*$//')"
+    if [[ -n "${val}" ]]; then
+      { printf '%s\n' "${val}"; } 2>/dev/null || true
       return 0
     fi
   fi
@@ -265,7 +218,7 @@ _startup_inventory_owner() {
 # ----------------------------
 _startup_lc() {
   # Lowercase helper (bash 3.2 compatible)
-  { printf '%s\n' "$1"; } 2>/dev/null | tr '[:upper:]' '[:lower:]'
+  printf '%s\n' "$1" | tr '[:upper:]' '[:lower:]'
 }
 
 _startup_infer_impact() {
@@ -279,8 +232,6 @@ _startup_infer_impact() {
   case "${timing}" in
     boot) score=$((score + 3)) ;;
     login) score=$((score + 2)) ;;
-    on-demand) score=$((score + 0)) ;;
-    *) score=$((score + 0)) ;;
   esac
 
   # Ownership / trust
@@ -292,7 +243,6 @@ _startup_infer_impact() {
     case "${conf}" in
       low) score=$((score + 2)) ;;
       medium) score=$((score + 1)) ;;
-      *) : ;;
     esac
   fi
 
@@ -309,7 +259,7 @@ _startup_infer_impact() {
 
   # Known heavy categories (take max; do not sum)
   local hay
-  hay="$( _startup_lc "${label} ${exec_path}" )"
+  hay="$(_startup_lc "${label} ${exec_path}")"
   local cat=0
 
   # virtualization
@@ -366,17 +316,17 @@ _startup_estimate_seconds() {
       case "${impact}" in
         high) echo "6" ;;
         medium) echo "3" ;;
-        low|*) echo "1" ;;
+        *) echo "1" ;;
       esac
       ;;
     login)
       case "${impact}" in
         high) echo "4" ;;
         medium) echo "2" ;;
-        low|*) echo "1" ;;
+        *) echo "1" ;;
       esac
       ;;
-    on-demand|*)
+    *)
       echo "0"
       ;;
   esac

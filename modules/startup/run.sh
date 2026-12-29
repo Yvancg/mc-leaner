@@ -30,8 +30,6 @@ run_startup_module() {
   fi
   STARTUP_INCLUDE_SYSTEM="${explain_system}"
 
-  : "${mode}" "${backup_dir}" # reserved for contract consistency
-
   # Inventory index (if provided by runner) for attribution helpers.
   local _startup_prev_inventory_index_file="${INVENTORY_INDEX_FILE:-}"
   if [[ -n "${inventory_index}" ]]; then
@@ -74,16 +72,12 @@ run_startup_module() {
   STARTUP_BOOT_FLAGGED=0
   STARTUP_LOGIN_FLAGGED=0
   STARTUP_IMPACT_HIGH=0
-  STARTUP_SURFACE="launchd+loginitems"
 
   # Compatibility aliases for mc-leaner.sh summary naming.
   STARTUP_CHECKED_COUNT=0
   STARTUP_FLAGGED_COUNT=0
-  STARTUP_UNKNOWN_OWNER_COUNT=0
   STARTUP_BOOT_FLAGGED_COUNT=0
   STARTUP_LOGIN_FLAGGED_COUNT=0
-  STARTUP_SURFACE_BREAKDOWN="${STARTUP_SURFACE}"
-  STARTUP_THRESHOLD_MODE="n/a"
   STARTUP_ESTIMATED_RISK="low"
 
   # Collect identifiers for flagged startup items (prefer label; fall back to plist path).
@@ -108,10 +102,9 @@ run_startup_module() {
 
   _startup_scan_login_items "${explain}"
 
-  # Ignore EPIPE when downstream closes early (e.g., `head -n`).
   STARTUP_FLAGGED_IDS_LIST=""
   if [[ ${#STARTUP_FLAGGED_IDS[@]} -gt 0 ]]; then
-    STARTUP_FLAGGED_IDS_LIST="$({ printf '%s\n' "${STARTUP_FLAGGED_IDS[@]}"; } 2>/dev/null || true)"
+    STARTUP_FLAGGED_IDS_LIST="$(printf '%s\n' "${STARTUP_FLAGGED_IDS[@]}")"
     STARTUP_FLAGGED_IDS_LIST="${STARTUP_FLAGGED_IDS_LIST%$'\n'}"
   fi
 
@@ -126,14 +119,10 @@ run_startup_module() {
   # Sync compatibility aliases for mc-leaner.sh summary.
   STARTUP_CHECKED_COUNT="${STARTUP_CHECKED}"
   STARTUP_FLAGGED_COUNT="${STARTUP_FLAGGED}"
-  STARTUP_UNKNOWN_OWNER_COUNT="${STARTUP_UNKNOWN}"
   STARTUP_BOOT_FLAGGED_COUNT="${STARTUP_BOOT_FLAGGED}"
   STARTUP_LOGIN_FLAGGED_COUNT="${STARTUP_LOGIN_FLAGGED}"
-  STARTUP_SURFACE_BREAKDOWN="${STARTUP_SURFACE}"
 
   log "Startup: inspected ${STARTUP_CHECKED} item(s); flagged ${STARTUP_FLAGGED} (unknown owner ${STARTUP_UNKNOWN})"
 
   summary_add "startup" "inspected=${STARTUP_CHECKED} flagged=${STARTUP_FLAGGED} unknown=${STARTUP_UNKNOWN} boot_flagged=${STARTUP_BOOT_FLAGGED} login_flagged=${STARTUP_LOGIN_FLAGGED} estimated_risk=${STARTUP_ESTIMATED_RISK} system_included=${STARTUP_INCLUDE_SYSTEM:-false}"
 }
-
-# End of module

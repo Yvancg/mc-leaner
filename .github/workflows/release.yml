@@ -32,7 +32,7 @@ jobs:
           mkdir -p "$staging"
           cp mc-leaner.sh "$staging/"
           cp -R lib modules "$staging/"
-          for path in README.md LICENSE CHANGELOG.md SECURITY.md docs; do
+          for path in README.md LICENSE CHANGELOG.md SECURITY.md VERSION docs; do
             if [ -e "$path" ]; then
               cp -R "$path" "$staging/"
             fi

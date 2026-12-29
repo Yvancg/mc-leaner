@@ -495,7 +495,9 @@ run_disk_module() {
     DISK_DUR_S=0
   fi
 
-  if [[ -n "${_old_return_trap}" ]]; then
+  # Restore any prior RETURN trap. The value comes from `trap -p` (trusted bash
+  # output); only eval it if it looks like a trap command to avoid surprises.
+  if [[ -n "${_old_return_trap}" && "${_old_return_trap}" == trap*RETURN ]]; then
     eval "${_old_return_trap}"
   else
     trap - RETURN

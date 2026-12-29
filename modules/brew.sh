@@ -75,6 +75,13 @@ _brew_array_len() {
   # Inputs: variable name
   local name="$1"
 
+  # Harden: only accept a valid shell identifier before any eval. Inputs are
+  # internal today, but this guards against future callers passing untrusted text.
+  if [[ ! "${name}" =~ ^[A-Za-z_][A-Za-z0-9_]*$ ]]; then
+    printf '0\n'
+    return 0
+  fi
+
   # `declare -a foo` (without assignment) makes `declare -p foo` succeed even though
   # expanding `${foo[@]}` still errors under `set -u`. So we must check "is set" too.
   if declare -p "$name" >/dev/null 2>&1; then

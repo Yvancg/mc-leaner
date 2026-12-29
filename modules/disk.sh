@@ -421,9 +421,7 @@ run_disk_module() {
     return 1
   fi
 
-  # Ensure cleanup on all exits (without clobbering parent RETURN traps).
-  local _old_return_trap=""
-  _old_return_trap="$(trap -p RETURN 2>/dev/null || true)"
+  # Ensure cleanup on all exits. Bash clears a function-local RETURN trap when the function returns.
   trap 'tmpfile_cleanup "${tmp}"' RETURN
 
   _disk_collect_sizes "${tmp}" "${min_mb}"
@@ -495,13 +493,6 @@ run_disk_module() {
     DISK_DUR_S=0
   fi
 
-  # Restore any prior RETURN trap. The value comes from `trap -p` (trusted bash
-  # output); only eval it if it looks like a trap command to avoid surprises.
-  if [[ -n "${_old_return_trap}" && "${_old_return_trap}" == trap*RETURN ]]; then
-    eval "${_old_return_trap}"
-  else
-    trap - RETURN
-  fi
   log_info "Disk: inspected ${checked} item(s); flagged=${flagged} total_mb=${total_mb} printed=${printed} (top_n=${top_n} threshold=${min_mb}MB)"
 
   summary_add "disk" "inspected=${checked} flagged=${flagged} total_mb=${total_mb} printed=${printed} threshold_mb=${min_mb} top_n=${top_n}"

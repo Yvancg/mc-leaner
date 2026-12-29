@@ -253,9 +253,10 @@ load_config_file() {
 
   local line key value
   while IFS= read -r line || [[ -n "$line" ]]; do
-    line="${line%%#*}"
     line="$(_cli_trim "$line")"
     [[ -n "$line" ]] || continue
+    # Only full-line comments are supported; keep '#' inside values.
+    [[ "$line" == \#* ]] && continue
     if [[ "$line" != *=* ]]; then
       _cli_log "Config: invalid line (expected key=value): $line"
       continue

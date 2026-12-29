@@ -756,10 +756,19 @@ _json_escape() {
   # Safety: best-effort; no external dependencies
   local s="${1:-}"
   s="${s//\\/\\\\}"
-  s="${s//"/\\"}"
+  s="${s//\"/\\\"}"
   s="${s//$'\t'/\\t}"
   s="${s//$'\r'/\\r}"
   s="${s//$'\n'/\\n}"
+
+  # Escape remaining control characters (U+0001-U+001F) as \u00XX.
+  local i ch esc
+  for i in 1 2 3 4 5 6 7 8 11 12 14 15 16 17 18 19 20 21 22 23 24 25 26 27 28 29 30 31; do
+    printf -v ch '%b' "\\$(printf '%03o' "$i")"
+    printf -v esc '\\u%04x' "$i"
+    s="${s//$ch/$esc}"
+  done
+
   printf '%s' "$s"
 }
 

@@ -89,9 +89,9 @@ Directory: `modules/leftovers/`
 
 - `state.sh` - LEFTOVERS_* globals (lines ~50-69).
 - `helpers.sh` - _leftovers_summary_emit, _leftovers_is_protected_owner,
-  _leftovers_to_int, _leftovers_repo_root, _leftovers_expand_path,
-  _leftovers_confirm_move, _leftovers_move_hint, _leftovers_move_to_backup,
-  _leftovers_strip_team_prefix, _leftovers_matches_installed,
+  _leftovers_expand_path, _leftovers_confirm_move, _leftovers_move_hint,
+  _leftovers_move_to_backup, _leftovers_strip_team_prefix,
+  _leftovers_norm_key, _leftovers_matches_installed,
   _leftovers_looks_like_bundle_id, _dir_mb, _path_mtime_human.
 - `scan.sh` - _leftovers_scan_target.
 - `run.sh` - run_leftovers_module.

@@ -30,13 +30,13 @@ _leftovers_scan_target() {
     if [[ "$explain" == "true" ]]; then
       explain_log "Leftovers: no candidate folders found in ${target_dir}"
     fi
-    return 1
+    return 0
   fi
 
   # Build normalized allowlist (absolute paths) for fast exact matching.
   # Format: one path per line; supports comments (# ...) and blank lines; supports ~ and env vars.
   local allowlist_norm_file=""
-  if [[ -n "$allowlist_file" && -f "$allowlist_file" ]]; then
+  if [[ -f "$allowlist_file" ]]; then
     allowlist_norm_file="$(tmpfile_new "mcleaner_leftovers_allowlist")"
     while IFS= read -r line || [[ -n "$line" ]]; do
       # Purpose: Strip comments.
@@ -62,7 +62,6 @@ _leftovers_scan_target() {
     done < "$allowlist_file"
   fi
 
-  local any_in_target="false"
   local p
   for p in "${items[@]}"; do
     local base
@@ -70,18 +69,19 @@ _leftovers_scan_target() {
 
     # Allowlist override: exact path match means "eligible leftover" even if small or not bundle-id.
     local is_allowlisted="false"
-    if [[ -n "$allowlist_norm_file" && -f "$allowlist_norm_file" ]]; then
-      if grep -qFx -- "$p" "$allowlist_norm_file" 2>/dev/null; then
-        is_allowlisted="true"
-      fi
+    if [[ -n "$allowlist_norm_file" ]] && grep -qFx -- "$p" "$allowlist_norm_file" 2>/dev/null; then
+      is_allowlisted="true"
+    fi
+
+    local is_bundle="false"
+    if _leftovers_looks_like_bundle_id "$base"; then
+      is_bundle="true"
     fi
 
     # Control skip explanation verbosity for Preferences scan in explain mode.
     local explain_skips="true"
-    if [[ "$report_only" == "true" && "$is_allowlisted" != "true" ]]; then
-      if ! _leftovers_looks_like_bundle_id "$base"; then
-        explain_skips="false"
-      fi
+    if [[ "$report_only" == "true" && "$is_allowlisted" != "true" && "$is_bundle" != "true" ]]; then
+      explain_skips="false"
     fi
 
     # Protect Apple/system containers from being flagged (unless explicitly allowlisted).
@@ -109,7 +109,7 @@ _leftovers_scan_target() {
 
     # Heuristic: only consider bundle-id looking names (or TeamID-prefixed container ids) unless allowlisted.
     # (com.vendor.App, net.vendor.App, org.vendor.App, etc)
-    if [[ "$is_allowlisted" != "true" ]] && ! _leftovers_looks_like_bundle_id "$base"; then
+    if [[ "$is_allowlisted" != "true" && "$is_bundle" != "true" ]]; then
       if [[ "$explain" == "true" && "$explain_skips" == "true" ]]; then
         explain_log "Leftovers: skip (non bundle-id name): ${p}"
       fi
@@ -118,8 +118,8 @@ _leftovers_scan_target() {
 
     # Size threshold (bypass if allowlisted).
     local mb
-    mb="$(_leftovers_to_int "$(_dir_mb "$p")")"
-    if [[ "$is_allowlisted" != "true" ]] && [[ "$mb" -lt "$min_mb" ]]; then
+    mb="$(_dir_mb "$p")"
+    if [[ "$is_allowlisted" != "true" && "$mb" -lt "$min_mb" ]]; then
       if [[ "$explain" == "true" && "$explain_skips" == "true" ]]; then
         explain_log "Leftovers: skip (below threshold ${min_mb}MB): ${mb}MB | ${p}"
       fi
@@ -128,8 +128,6 @@ _leftovers_scan_target() {
 
     local mtime
     mtime="$(_path_mtime_human "$p")"
-
-    any_in_target="true"
 
     log "LEFTOVER? ${mb}MB | modified: ${mtime} | owner: ${base} | path: ${p}"
 
@@ -154,24 +152,15 @@ _leftovers_scan_target() {
     # Optional relocation:
     # - By default, Preferences is report-only (no moves).
     # - Allowlisted paths are treated as explicit opt-in and may be relocated even from Preferences.
-    if [[ "$apply" == "true" ]]; then
-      if [[ "$report_only" == "true" && "$is_allowlisted" != "true" ]]; then
-        :
-      else
-        if _leftovers_confirm_move "${p}"; then
-          _leftovers_move_to_backup "$p" "$backup_dir" || true
-        else
-          if [[ "$explain" == "true" ]]; then
-            explain_log "Leftovers: user declined move: ${p}"
-          fi
-        fi
+    if [[ "$apply" == "true" && ( "$report_only" != "true" || "$is_allowlisted" == "true" ) ]]; then
+      if _leftovers_confirm_move "${p}"; then
+        _leftovers_move_to_backup "$p" "$backup_dir" || true
+      elif [[ "$explain" == "true" ]]; then
+        explain_log "Leftovers: user declined move: ${p}"
       fi
     fi
   done
 
-  if [[ -n "$allowlist_norm_file" && -f "$allowlist_norm_file" ]]; then
-    tmpfile_cleanup "$allowlist_norm_file"
-  fi
-
-  [[ "$any_in_target" == "true" ]]
+  [[ -n "$allowlist_norm_file" ]] && tmpfile_cleanup "$allowlist_norm_file"
+  return 0
 }

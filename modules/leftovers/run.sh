@@ -95,9 +95,7 @@ run_leftovers_module() {
   fi
 
   # Optional allowlist: exact paths to treat as eligible leftovers (inspection-first, reversible).
-  local repo_root
-  repo_root="$(_leftovers_repo_root)"
-  local allowlist_file="${repo_root}/config/leftovers-allowlist.conf"
+  local allowlist_file="${ROOT_DIR}/config/leftovers-allowlist.conf"
   if [[ "$explain" == "true" ]]; then
     if [[ -f "$allowlist_file" ]]; then
       explain_log "Leftovers: allowlist enabled at ${allowlist_file}"
@@ -130,13 +128,12 @@ run_leftovers_module() {
   if [[ -z "${threshold_mb}" ]]; then
     threshold_mb="50"
   fi
-  if ! grep -Eq '^[0-9]+$' <<< "${threshold_mb}"; then
+  if [[ ! "${threshold_mb}" =~ ^[0-9]+$ ]]; then
     log "Leftovers: invalid threshold MB: ${threshold_mb} (expected integer)"
     _leftovers_summary_emit
     return 1
   fi
   local min_mb="${threshold_mb}"
-  local found_any="false"
 
   # Scan each target directory if it exists.
   local t
@@ -149,12 +146,10 @@ run_leftovers_module() {
       prefs_report_only="true"
     fi
 
-    if _leftovers_scan_target "$t" "$prefs_report_only" "$min_mb" "$apply" "$backup_dir" "$explain" "$installed_index_keys_file" "$allowlist_file"; then
-      found_any="true"
-    fi
+    _leftovers_scan_target "$t" "$prefs_report_only" "$min_mb" "$apply" "$backup_dir" "$explain" "$installed_index_keys_file" "$allowlist_file"
   done
 
-  if [[ "$found_any" != "true" || "${LEFTOVERS_FLAGGED_COUNT}" -eq 0 ]]; then
+  if [[ "${LEFTOVERS_FLAGGED_COUNT}" -eq 0 ]]; then
     log "Leftovers: no large leftovers found (by heuristics)."
     _leftovers_summary_emit
     return 0
@@ -179,7 +174,7 @@ run_leftovers_module() {
   log "Leftovers: run with --apply to relocate selected leftovers (user-confirmed, reversible)."
 
   # Normalize export (strip trailing newline if present).
-  LEFTOVERS_FLAGGED_IDS_LIST="$(printf '%s' "${LEFTOVERS_FLAGGED_IDS_LIST}" | sed '$s/\n$//')"
+  LEFTOVERS_FLAGGED_IDS_LIST="${LEFTOVERS_FLAGGED_IDS_LIST%$'\n'}"
 
   _leftovers_summary_emit
 }

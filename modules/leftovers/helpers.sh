@@ -27,21 +27,6 @@ _leftovers_is_protected_owner() {
   esac
 }
 
-# Coerce a value to an integer (digits only). Empty becomes 0.
-_leftovers_to_int() {
-  local v="$1"
-  v="${v//[^0-9]/}"
-  [[ -n "$v" ]] && echo "$v" || echo "0"
-}
-
-# Best-effort repo root discovery (works whether sourced or executed).
-_leftovers_repo_root() {
-  local here
-  here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-  # modules/leftovers/ -> repo root
-  (cd "${here}/../.." 2>/dev/null && pwd)
-}
-
 _leftovers_expand_path() {
   # Purpose: Expand a limited set of tokens in a path string.
   # Safety: avoid `eval` so allowlist parsing cannot execute arbitrary code.
@@ -76,12 +61,8 @@ _leftovers_confirm_move() {
   local ans=""
   local prompt_out="/dev/stderr"
   local prompt_in="/dev/stdin"
-  if [[ -w /dev/tty ]]; then
-    prompt_out="/dev/tty"
-  fi
-  if [[ -r /dev/tty ]]; then
-    prompt_in="/dev/tty"
-  fi
+  [[ -w /dev/tty ]] && prompt_out="/dev/tty"
+  [[ -r /dev/tty ]] && prompt_in="/dev/tty"
   printf "\n" > "$prompt_out"
   printf "Move this folder to backup?\n" > "$prompt_out"
   printf "  %s\n" "${p}" > "$prompt_out"
@@ -156,26 +137,21 @@ _leftovers_move_to_backup() {
 
       # Special-case: macOS privacy controls (TCC) often block moves from ~/Library/Containers and ~/Library/Group Containers.
       # When this is the likely cause, emit a short, actionable hint right under the failure.
-      local lower_msg
-      lower_msg="${MOVE_LAST_MESSAGE:-}"
-      lower_msg="$(echo "$lower_msg" | tr '[:upper:]' '[:lower:]' 2>/dev/null || echo "${MOVE_LAST_MESSAGE:-}")"
+      local is_perm="false"
+      if grep -Eqi 'operation not permitted|permission denied' <<< "${MOVE_LAST_MESSAGE:-}"; then
+        is_perm="true"
+      fi
 
       log "Leftovers: move failed (${MOVE_LAST_CODE:-unknown}): ${MOVE_LAST_MESSAGE:-unknown error}"
 
-      if grep -Eq "operation not permitted|permission denied" <<< "$lower_msg"; then
+      if [[ "$is_perm" == "true" ]]; then
         log "Leftovers: hint: likely blocked by macOS privacy controls. Quit the related app, then grant Full Disk Access to your terminal (and VS Code if you use its integrated terminal), then retry."
-      else
-        [[ -n "$hint" && "${MOVE_LAST_CODE:-}" == "permission" ]] && log "Leftovers: hint: ${hint}"
-      fi
-
-      if grep -Eq "operation not permitted|permission denied" <<< "$lower_msg"; then
         LEFTOVERS_MOVE_FAILURES+=("${src} | failed(permission): ${MOVE_LAST_MESSAGE:-unknown error} | hint: Quit the related app, grant Full Disk Access to your terminal (and VS Code if used), then retry")
+      elif [[ -n "$hint" && "${MOVE_LAST_CODE:-}" == "permission" ]]; then
+        log "Leftovers: hint: ${hint}"
+        LEFTOVERS_MOVE_FAILURES+=("${src} | failed(permission): ${MOVE_LAST_MESSAGE:-unknown error} | hint: ${hint}")
       else
-        if [[ -n "$hint" && "${MOVE_LAST_CODE:-}" == "permission" ]]; then
-          LEFTOVERS_MOVE_FAILURES+=("${src} | failed(permission): ${MOVE_LAST_MESSAGE:-unknown error} | hint: ${hint}")
-        else
-          LEFTOVERS_MOVE_FAILURES+=("${src} | failed(${MOVE_LAST_CODE:-unknown}): ${MOVE_LAST_MESSAGE:-unknown error}")
-        fi
+        LEFTOVERS_MOVE_FAILURES+=("${src} | failed(${MOVE_LAST_CODE:-unknown}): ${MOVE_LAST_MESSAGE:-unknown error}")
       fi
       return 1
       ;;
@@ -187,11 +163,16 @@ _leftovers_strip_team_prefix() {
   # Some group/container folders include an Apple Team ID prefix, e.g. UBF8T346G9.com.microsoft.teams
   # If present, strip "<TEAMID>." so we can match installed bundle IDs.
   local s="$1"
-  if grep -Eq '^[A-Z0-9]{10}\.' <<< "$s"; then
+  if [[ "$s" =~ ^[A-Z0-9]{10}\. ]]; then
     echo "${s#*.}"
   else
     echo "$s"
   fi
+}
+
+# Lowercase alphanumeric form of a key.
+_leftovers_norm_key() {
+  echo "$1" | tr -cd '[:alnum:]' | tr '[:upper:]' '[:lower:]' 2>/dev/null || echo "$1"
 }
 
 _leftovers_matches_installed() {
@@ -210,64 +191,58 @@ _leftovers_matches_installed() {
   local s
   s="$(_leftovers_strip_team_prefix "$raw")"
 
-  # Candidate keys:
+  # Candidate keys in order:
   # - full bundle-like id (as-is)
   # - strip group. prefix
   # - full normalized (alnum lower)
   # - last segment normalized (e.g. Telegram)
   # - previous segment normalized (e.g. WhatsApp in net.whatsapp.WhatsApp.shared)
-  local cand
+  local -a cands=()
+  local -a methods=()
 
-  # 1) Direct id match
-  if [[ -n "$s" ]] && grep -qFx -- "$s" "$installed_index_keys_file" 2>/dev/null; then
-    LEFTOVERS_INSTALLED_MATCH_KEY="$s"
-    LEFTOVERS_INSTALLED_MATCH_METHOD="bundle-id"
-    return 0
+  if [[ -n "$s" ]]; then
+    cands+=("$s")
+    methods+=("bundle-id")
   fi
 
-  # 2) Strip group. prefix and try direct
   if [[ "$s" == group.* ]]; then
-    local remainder
-    remainder="${s#group.}"
-    if [[ -n "$remainder" ]] && grep -qFx -- "$remainder" "$installed_index_keys_file" 2>/dev/null; then
-      LEFTOVERS_INSTALLED_MATCH_KEY="$remainder"
-      LEFTOVERS_INSTALLED_MATCH_METHOD="bundle-id (group.)"
-      return 0
-    fi
-    s="$remainder"
-  fi
-
-  # 3) Normalized full key
-  cand="$(echo "$s" | tr -cd '[:alnum:]' | tr '[:upper:]' '[:lower:]' 2>/dev/null || echo "$s")"
-  if [[ -n "$cand" ]] && grep -qFx -- "$cand" "$installed_index_keys_file" 2>/dev/null; then
-    LEFTOVERS_INSTALLED_MATCH_KEY="$cand"
-    LEFTOVERS_INSTALLED_MATCH_METHOD="normalized(full)"
-    return 0
-  fi
-
-  # 4) Last segment normalized
-  local last_seg
-  last_seg="${s##*.}"
-  last_seg="$(echo "$last_seg" | tr -cd '[:alnum:]' | tr '[:upper:]' '[:lower:]' 2>/dev/null || echo "$last_seg")"
-  if [[ -n "$last_seg" ]] && grep -qFx -- "$last_seg" "$installed_index_keys_file" 2>/dev/null; then
-    LEFTOVERS_INSTALLED_MATCH_KEY="$last_seg"
-    LEFTOVERS_INSTALLED_MATCH_METHOD="normalized(last)"
-    return 0
-  fi
-
-  # 5) Previous segment normalized
-  local prev_seg
-  prev_seg=""
-  if grep -q '\.' <<< "$s"; then
-    prev_seg="${s%.*}"
-    prev_seg="${prev_seg##*.}"
-    prev_seg="$(echo "$prev_seg" | tr -cd '[:alnum:]' | tr '[:upper:]' '[:lower:]' 2>/dev/null || echo "$prev_seg")"
-    if [[ -n "$prev_seg" ]] && grep -qFx -- "$prev_seg" "$installed_index_keys_file" 2>/dev/null; then
-      LEFTOVERS_INSTALLED_MATCH_KEY="$prev_seg"
-      LEFTOVERS_INSTALLED_MATCH_METHOD="normalized(prev)"
-      return 0
+    s="${s#group.}"
+    if [[ -n "$s" ]]; then
+      cands+=("$s")
+      methods+=("bundle-id (group.)")
     fi
   fi
+
+  local key
+  key="$(_leftovers_norm_key "$s")"
+  if [[ -n "$key" ]]; then
+    cands+=("$key")
+    methods+=("normalized(full)")
+  fi
+
+  key="$(_leftovers_norm_key "${s##*.}")"
+  if [[ -n "$key" ]]; then
+    cands+=("$key")
+    methods+=("normalized(last)")
+  fi
+
+  if [[ "$s" == *.* ]]; then
+    local prev_seg="${s%.*}"
+    key="$(_leftovers_norm_key "${prev_seg##*.}")"
+    if [[ -n "$key" ]]; then
+      cands+=("$key")
+      methods+=("normalized(prev)")
+    fi
+  fi
+
+  local i
+  for i in "${!cands[@]}"; do
+    if grep -qFx -- "${cands[$i]}" "$installed_index_keys_file" 2>/dev/null; then
+      LEFTOVERS_INSTALLED_MATCH_KEY="${cands[$i]}"
+      LEFTOVERS_INSTALLED_MATCH_METHOD="${methods[$i]}"
+      return 0
+    fi
+  done
 
   return 1
 }
@@ -284,13 +259,13 @@ _leftovers_looks_like_bundle_id() {
   local s="$1"
 
   # Standard bundle id (>= 2 dots)
-  if grep -Eq '^[A-Za-z0-9][A-Za-z0-9._-]*\.[A-Za-z0-9._-]*\.[A-Za-z0-9._-]+$' <<< "$s"; then
+  if [[ "$s" =~ ^[A-Za-z0-9][A-Za-z0-9._-]*\.[A-Za-z0-9._-]*\.[A-Za-z0-9._-]+$ ]]; then
     return 0
   fi
 
   # TeamID-prefixed (exactly one TeamID prefix; remainder must be non-empty token)
   # Allow one or more dots in the remainder.
-  if grep -Eq '^[A-Z0-9]{10}\.[A-Za-z0-9][A-Za-z0-9._-]*$' <<< "$s"; then
+  if [[ "$s" =~ ^[A-Z0-9]{10}\.[A-Za-z0-9][A-Za-z0-9._-]*$ ]]; then
     return 0
   fi
 
@@ -302,8 +277,8 @@ _dir_mb() {
   # Notes: macOS du supports -sk (KiB)
   local p="$1"
   local kb
-  kb=$(du -sk "$p" 2>/dev/null | awk '{print $1}' || echo "0")
-  echo $((kb / 1024))
+  kb=$(du -sk "$p" 2>/dev/null | awk '{print $1}')
+  echo $(( ${kb:-0} / 1024 ))
 }
 
 _path_mtime_human() {

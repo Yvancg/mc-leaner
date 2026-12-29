@@ -178,7 +178,7 @@ run_caches_module() {
   if [[ -z "${threshold_mb}" ]]; then
     threshold_mb="200"
   fi
-  if ! echo "${threshold_mb}" | grep -Eq '^[0-9]+$'; then
+  if ! grep -Eq '^[0-9]+$' <<< "${threshold_mb}"; then
     log "Caches: invalid threshold MB: ${threshold_mb} (expected integer)"
     return 1
   fi

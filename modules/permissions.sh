@@ -104,20 +104,20 @@ detect_host_app() {
         # Many Electron apps report `Electron`. Try to disambiguate via args when possible.
         local args=""
         args="$(ps -p "$pid" -o args= 2>/dev/null | tr -d '\n')"
-        if printf "%s" "$args" | grep -qi "Visual Studio Code"; then
+        if grep -qi "Visual Studio Code" <<< "$args"; then
           echo "VS Code"; return 0
         fi
         ;;
     esac
 
     # Some hosts expose a full path in `comm` (including spaces). Catch common patterns.
-    if printf "%s" "$comm" | grep -qi "Visual Studio Code\.app"; then
+    if grep -qi "Visual Studio Code\.app" <<< "$comm"; then
       echo "VS Code"; return 0
     fi
-    if printf "%s" "$comm" | grep -qi "Terminal\.app"; then
+    if grep -qi "Terminal\.app" <<< "$comm"; then
       echo "Terminal"; return 0
     fi
-    if printf "%s" "$comm" | grep -qi "iTerm\.app\|iTerm2\.app"; then
+    if grep -qi "iTerm\.app\|iTerm2\.app" <<< "$comm"; then
       echo "iTerm2"; return 0
     fi
 
@@ -172,7 +172,7 @@ probe_listable() {
 
   err="$(ls -1d "$path" 2>&1 || true)"
 
-  if printf "%s" "$err" | grep -qi "Operation not permitted"; then
+  if grep -qi "Operation not permitted" <<< "$err"; then
     return 2
   fi
 

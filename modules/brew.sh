@@ -477,7 +477,7 @@ run_brew_module() {
       # First token is the formula name (brew outdated prints just the name)
       local name
       name="$(echo "$line" | awk '{print $1}')"
-      if printf '%s\n' "$pinned_lookup" | grep -Fq $'\n'"$name"$'\n'; then
+      if grep -Fxq "$name" <<< "$pinned_lookup"; then
         outdated_pinned="${outdated_pinned}${line}"$'\n'
         BREW_OUTDATED_PINNED+=("$name")
       else

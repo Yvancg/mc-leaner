@@ -388,16 +388,16 @@ _startup_infer_impact() {
   local cat=0
 
   # virtualization
-  if echo "${hay}" | grep -Eq '(vmware|virtualbox|parallels|qemu|utm)'; then
+  if grep -Eq '(vmware|virtualbox|parallels|qemu|utm)' <<< "${hay}"; then
     cat=3
   # sync / backup / cloud drive
-  elif echo "${hay}" | grep -Eq '(dropbox|onedrive|google drive|googledrive|box|nextcloud|sync)'; then
+  elif grep -Eq '(dropbox|onedrive|google drive|googledrive|box|nextcloud|sync)' <<< "${hay}"; then
     cat=2
   # security / endpoint / vpn
-  elif echo "${hay}" | grep -Eq '(crowdstrike|falcon|sentinelone|carbonblack|defender|symantec|sophos|antivirus|malware|vpn|zscaler|globalprotect|paloalto)'; then
+  elif grep -Eq '(crowdstrike|falcon|sentinelone|carbonblack|defender|symantec|sophos|antivirus|malware|vpn|zscaler|globalprotect|paloalto)' <<< "${hay}"; then
     cat=2
   # dev tooling
-  elif echo "${hay}" | grep -Eq '(docker|k8s|kubernetes|colima|rancher|homebrew|brew)'; then
+  elif grep -Eq '(docker|k8s|kubernetes|colima|rancher|homebrew|brew)' <<< "${hay}"; then
     cat=1
   fi
 

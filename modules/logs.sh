@@ -288,7 +288,7 @@ run_logs_module() {
   fi
 
   # Minimum sanity
-  if ! echo "$threshold_mb" | grep -Eq '^[0-9]+$'; then
+  if ! grep -Eq '^[0-9]+$' <<< "$threshold_mb"; then
     log "Logs: invalid threshold MB: $threshold_mb (expected integer)"
     return 1
   fi

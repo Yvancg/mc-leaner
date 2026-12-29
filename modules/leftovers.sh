@@ -195,7 +195,7 @@ _leftovers_move_to_backup() {
     moved)
       # Defensive: some implementations accidentally surface stderr as a "dest" string.
       # Treat obvious mv error text as a failure.
-      if echo "${MOVE_LAST_DEST:-}" | grep -Eqi 'permission denied|operation not permitted|mv:'; then
+      if grep -Eqi 'permission denied|operation not permitted|mv:' <<< "${MOVE_LAST_DEST:-}"; then
         local hint
         hint="$(_leftovers_move_hint "$src")"
 
@@ -230,13 +230,13 @@ _leftovers_move_to_backup() {
 
       log "Leftovers: move failed (${MOVE_LAST_CODE:-unknown}): ${MOVE_LAST_MESSAGE:-unknown error}"
 
-      if echo "$lower_msg" | grep -Eq "operation not permitted|permission denied"; then
+      if grep -Eq "operation not permitted|permission denied" <<< "$lower_msg"; then
         log "Leftovers: hint: likely blocked by macOS privacy controls. Quit the related app, then grant Full Disk Access to your terminal (and VS Code if you use its integrated terminal), then retry."
       else
         [[ -n "$hint" && "${MOVE_LAST_CODE:-}" == "permission" ]] && log "Leftovers: hint: ${hint}"
       fi
 
-      if echo "$lower_msg" | grep -Eq "operation not permitted|permission denied"; then
+      if grep -Eq "operation not permitted|permission denied" <<< "$lower_msg"; then
         LEFTOVERS_MOVE_FAILURES+=("${src} | failed(permission): ${MOVE_LAST_MESSAGE:-unknown error} | hint: Quit the related app, grant Full Disk Access to your terminal (and VS Code if used), then retry")
       else
         if [[ -n "$hint" && "${MOVE_LAST_CODE:-}" == "permission" ]]; then
@@ -380,7 +380,7 @@ run_leftovers_module() {
   if [[ -z "${threshold_mb}" ]]; then
     threshold_mb="50"
   fi
-  if ! echo "${threshold_mb}" | grep -Eq '^[0-9]+$'; then
+  if ! grep -Eq '^[0-9]+$' <<< "${threshold_mb}"; then
     log "Leftovers: invalid threshold MB: ${threshold_mb} (expected integer)"
     _leftovers_summary_emit
     return 1
@@ -614,7 +614,7 @@ _leftovers_strip_team_prefix() {
   # Some group/container folders include an Apple Team ID prefix, e.g. UBF8T346G9.com.microsoft.teams
   # If present, strip "<TEAMID>." so we can match installed bundle IDs.
   local s="$1"
-  if echo "$s" | grep -Eq '^[A-Z0-9]{10}\.'; then
+  if grep -Eq '^[A-Z0-9]{10}\.' <<< "$s"; then
     echo "${s#*.}"
   else
     echo "$s"
@@ -685,7 +685,7 @@ _leftovers_matches_installed() {
   # 5) Previous segment normalized
   local prev_seg
   prev_seg=""
-  if echo "$s" | grep -q '\.'; then
+  if grep -q '\.' <<< "$s"; then
     prev_seg="${s%.*}"
     prev_seg="${prev_seg##*.}"
     prev_seg="$(echo "$prev_seg" | tr -cd '[:alnum:]' | tr '[:upper:]' '[:lower:]' 2>/dev/null || echo "$prev_seg")"
@@ -711,13 +711,13 @@ _leftovers_looks_like_bundle_id() {
   local s="$1"
 
   # Standard bundle id (>= 2 dots)
-  if echo "$s" | grep -Eq '^[A-Za-z0-9][A-Za-z0-9._-]*\.[A-Za-z0-9._-]*\.[A-Za-z0-9._-]+$'; then
+  if grep -Eq '^[A-Za-z0-9][A-Za-z0-9._-]*\.[A-Za-z0-9._-]*\.[A-Za-z0-9._-]+$' <<< "$s"; then
     return 0
   fi
 
   # TeamID-prefixed (exactly one TeamID prefix; remainder must be non-empty token)
   # Allow one or more dots in the remainder.
-  if echo "$s" | grep -Eq '^[A-Z0-9]{10}\.[A-Za-z0-9][A-Za-z0-9._-]*$'; then
+  if grep -Eq '^[A-Z0-9]{10}\.[A-Za-z0-9][A-Za-z0-9._-]*$' <<< "$s"; then
     return 0
   fi
 

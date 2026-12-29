@@ -3,3 +3,6 @@
 /tmp/
 intel_binaries.txt
 McLeaner_Backups_*/
+
+# Timestamped scan-output files
+\[*

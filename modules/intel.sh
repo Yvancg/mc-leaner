@@ -180,8 +180,8 @@ run_intel_report() {
       if [[ "$have_lipo" == "yes" ]]; then
         archs=$(lipo -archs "$p" 2>/dev/null || true)
         if [[ -n "$archs" ]]; then
-          echo "$archs" | grep -qw "x86_64" && has_x86="yes"
-          (echo "$archs" | grep -qw "arm64" || echo "$archs" | grep -qw "arm64e") && has_arm="yes"
+          grep -qw "x86_64" <<< "$archs" && has_x86="yes"
+          (grep -qw "arm64" <<< "$archs" || grep -qw "arm64e" <<< "$archs") && has_arm="yes"
         fi
       fi
 
@@ -189,9 +189,9 @@ run_intel_report() {
       if [[ -z "$archs" ]]; then
         local fdesc
         fdesc=$(file "$p" 2>/dev/null || true)
-        echo "$fdesc" | grep -q "Mach-O" || continue
-        echo "$fdesc" | grep -q "x86_64" && has_x86="yes"
-        (echo "$fdesc" | grep -q "arm64" || echo "$fdesc" | grep -q "arm64e") && has_arm="yes"
+        grep -q "Mach-O" <<< "$fdesc" || continue
+        grep -q "x86_64" <<< "$fdesc" && has_x86="yes"
+        (grep -q "arm64" <<< "$fdesc" || grep -q "arm64e" <<< "$fdesc") && has_arm="yes"
       fi
 
       # Intel-only means x86_64 present AND no arm slice.

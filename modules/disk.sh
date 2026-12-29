@@ -483,7 +483,7 @@ run_disk_module() {
   DISK_PRINTED_COUNT="${printed}"
 
   # Export flagged identifiers list for run summary consumption.
-  DISK_FLAGGED_IDS_LIST="$(printf '%s\n' "${_disk_flagged_ids[@]}")"
+  DISK_FLAGGED_IDS_LIST="$(printf '%s\n' "${_disk_flagged_ids[@]:-}")"
 
   DISK_FLAGGED_RECORDS_LIST="$(printf '%s' "${DISK_FLAGGED_RECORDS_TSV}" | sed '$s/\n$//')"
 

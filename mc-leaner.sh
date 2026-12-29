@@ -294,7 +294,6 @@ verify_backup() {
   while IFS=$'\t' read -r ts src_field dest_field; do
     [[ -n "$src_field" && -n "$dest_field" ]] || continue
     [[ "$ts" == \#* ]] && continue
-    [[ "$ts" == \#* ]] && continue
     total=$((total + 1))
     if [[ "$manifest_format" == "v2" ]]; then
       decoded="$(printf '%s' "$dest_field" | /usr/bin/base64 -D 2>/dev/null || true)"

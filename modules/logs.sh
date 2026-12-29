@@ -144,15 +144,8 @@ _logs_confirm_move() {
   #   2 = could not prompt (non-interactive / no tty)
   local p="$1"
 
-  if [[ "${NO_GUI:-false}" == "false" ]] && command -v ask_yes_no >/dev/null 2>&1; then
-    if ask_yes_no $'Move this log item to backup?\n\n'"${p}"; then
-      return 0
-    fi
-    return 1
-  fi
-
   if command -v ask_yes_no >/dev/null 2>&1; then
-    if ask_yes_no "Move to backup?\n${p}"; then
+    if ask_yes_no $'Move this log item to backup?\n\n'"${p}"; then
       return 0
     fi
     return 1

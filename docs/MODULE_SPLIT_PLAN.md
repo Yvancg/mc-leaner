@@ -148,7 +148,6 @@ Keep the original file content in git history (no squashing until verified).
 - **Hidden coupling (functions calling helpers defined later).** Mitigation:
   bash resolves functions at call time, so definition order is not strictly
   required; still preserve order for safety. Run full test suite after each split.
-```
 
 ## Recommendation
 
